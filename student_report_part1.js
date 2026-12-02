@@ -806,12 +806,54 @@ async function loadReportFromServer() {
       ))
     }
     if (!row) throw new Error("no data")
+    REPORT_RAW_REGS = Array.isArray(row.registrations) ? row.registrations : []
+    REPORT_DETAIL_LOADED = new Set([fast.token])
     STUDENT = mapReportToStudent(row)
     if (STUDENT.student_name) {
       document.title = `${STUDENT.student_name} 학습 리포트`
     }
   } catch (e) {
     DATA_ERROR = "데이터를 불러오는 중 문제가 생겼어요. 잠시 후 다시 시도해주세요"
+  }
+}
+
+// (261202) 첫 화면은 링크를 연 반의 상세만 받는다. 다른 반을 열면 그 반 토큰으로 상세(출결·학습기록·과제·평가 등)를
+// 한 번 받아 채운다. 예전에는 받지 않아 다른 반은 학습기록·출결이 비어 보였다.
+let REPORT_RAW_REGS = []
+let REPORT_DETAIL_LOADED = new Set()
+async function ensureRegDetail(token) {
+  if (!token || REPORT_DETAIL_LOADED.has(token) || !STUDENT) return false
+  const raw = REPORT_RAW_REGS.find((r) => r.access_token === token)
+  const idx = (STUDENT.registrations || []).findIndex((r) => r.token === token)
+  if (!raw || idx < 0) return false
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/get-report-detail`, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+    if (!res.ok) return false
+    const detail = await res.json()
+    const merged = {
+      ...raw,
+      attendance_summary: detail.attendance_summary,
+      attendance_rows: detail.attendance_rows,
+      routines: detail.routines,
+      study_logs: detail.study_logs,
+      homework: detail.homework,
+      homework_days: detail.homework_days,
+      tests: detail.tests,
+      teacher_comments: detail.teacher_comments,
+      report_comments: detail.report_comments,
+      gallery: detail.gallery,
+      report_mode: detail.report_mode,
+      report_hide: detail.report_hide || raw.report_hide,
+    }
+    STUDENT.registrations[idx] = mapRegistration(merged)
+    REPORT_DETAIL_LOADED.add(token)
+    return true
+  } catch (e) {
+    return false
   }
 }
 
@@ -903,6 +945,8 @@ function openRegistration(token) {
   view = "detail"
   renderApp()
   window.scrollTo({ top: 0 })
+  // 다른 반이면 그 반 상세를 받아 다시 그린다(받는 동안 바꾼 화면·탭은 그대로 둔다).
+  ensureRegDetail(token).then((loaded) => { if (loaded && selectedToken === token && view !== "intro") renderApp() })
 }
 
 function openBookStudy(title, id) {
