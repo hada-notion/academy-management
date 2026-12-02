@@ -62,7 +62,7 @@ import {
 import { refreshStudentReport } from "../_shared/dailyReportRefresh.ts"
 import { runInBackground, respondAccepted } from "../_shared/backgroundTask.ts"
 import { enqueueSync, wakeSyncQueueWorker } from "../_shared/syncQueue.ts"
-import { alimtalkVar, reportConfigChain, reportSectionVars } from "../_shared/noticeBlocks.ts"
+import { alimtalkVar, reportConfigChain, reportOpenQuery, reportSectionVars } from "../_shared/noticeBlocks.ts"
 import { fitVariablesToTemplate } from "../_shared/templateFit.ts"
 import { createSolapiService } from "../_shared/solapiClient.ts"
 
@@ -224,7 +224,8 @@ Deno.serve(async (req) => {
           // 공용 전체 최신화는 토큰을 먼저 보장하고, 출석 원본과 학습기록·학습활동·보고서 코멘트를
           // 포함한 완성 캐시까지 성공해야 반환한다. 실패하면 아래 catch로 이동해 알림톡을 보내지 않는다.
           const { access_token, cacheRow } = await refreshStudentReport(registrationId)
-          const tokenQueryString = REPORT_PATH + "?token=" + access_token
+          // (261202) 주간·월간이면 링크가 그 보고서 화면으로 바로 열린다(noticeBlocks reportOpenQuery).
+          const tokenQueryString = REPORT_PATH + "?token=" + access_token + reportOpenQuery(reportType, period.start)
 
           // 현재 전송하려는 보고서에 선생님 코멘트가 있다면, 방금 생성한 캐시에 그 보고서 행이 실제로
           // 포함됐는지 확인한다. 코멘트 누락 상태로 링크를 보내는 것을 마지막 단계에서 차단한다.

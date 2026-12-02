@@ -1851,6 +1851,33 @@ async function initApp() {
     return
   }
   renderApp()
+  openFromLinkParam()
+}
+
+// (261202) 주간·월간 보고서 알림톡 링크 끝의 `open=month-2026-10` · `open=week-2026-10-26`이면 링크를 연 반의
+// [보고서] 탭 그 달·그 주로 바로 연다. 값이 없거나 볼 수 없는 기간(조회 범위 밖)이면 지금처럼 첫 화면.
+// 뒤로가기는 첫 화면(반 고르기)으로 간다(반을 직접 연 것과 같은 방문 기록).
+function openFromLinkParam() {
+  const open = new URLSearchParams(window.location.search).get("open") || ""
+  const m = open.match(/^(week|month)-(\d{4})-(\d{2})(?:-(\d{2}))?$/)
+  if (!m || !STUDENT) return
+  const reg = (STUDENT.registrations || []).find((r) => r.token === REPORT_ACCESS_TOKEN)
+  if (!reg) return
+  let offset
+  if (m[1] === "month") {
+    const [ty, tm] = MOCK_TODAY.split("-").map(Number)
+    offset = (ty - Number(m[2])) * 12 + (tm - Number(m[3]))
+    if (offset < 0 || offset > REPORT_MONTH_LOOKBACK) return
+  } else {
+    if (!m[4]) return
+    offset = reportWeekOffsetForDate(`${m[2]}-${m[3]}-${m[4]}`)
+    if (offset < 0 || offset > REPORT_WEEK_LOOKBACK) return
+  }
+  window.openRegistration(reg.token)
+  regTab = "report"
+  reportPeriod = m[1]
+  reportOffset = offset
+  renderApp()
 }
 
 // ---------- 뒤로가기 (v2.5.86) ----------

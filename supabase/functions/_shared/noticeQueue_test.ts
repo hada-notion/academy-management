@@ -52,7 +52,8 @@ Deno.test("v2.6.24 보고서: 한 번 읽고 공용 캐시·토큰 롤업으로 
 		eq(calls.recipients[0].primaryPhone, "010-0000-0000")
 		eq(calls.config, [["월간 보고서", ["보고서"]]])
 		eq(calls.sent.length, 1)
-		eq(calls.sent[0].vars["#{페이지ID}"].endsWith("?token=tok"), true)
+		// (261202) 월간 보고서 링크는 그 달 보고서 화면으로 바로 열린다.
+		eq(calls.sent[0].vars["#{페이지ID}"].endsWith("?token=tok&open=month-2026-10"), true)
 		eq(calls.logs.map((l) => [l.status, l.reportId, l.senderUserId, l.category]), [["성공", "report-1", "teacher", "월간 보고서"]])
 		eq(calls.patches.length, 1)
 		eq(calls.patches[0]["보고서 전송 상태"].select.name, "✅ 완료")

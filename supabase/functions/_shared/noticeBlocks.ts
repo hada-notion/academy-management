@@ -107,6 +107,16 @@ const bookFromTitle = (page: any) => {
 	const i = t.indexOf("수료 보고서")
 	return i >= 0 ? t.slice(i + "수료 보고서".length).trim() : ""
 }
+// (261202) 주간·월간 보고서 알림톡 링크(#{페이지ID} 값 끝)에 붙여, 학부모가 누르면 리포트가 그 보고서 화면(그 주·그 달)으로 바로 열리게 한다.
+// 템플릿은 그대로(변수 값만 길어짐). 수료 보고서·기간 없음은 붙이지 않는다(예전처럼 첫 화면).
+export function reportOpenQuery(reportType: string, periodStart: string | null | undefined): string {
+	const day = String(periodStart ?? "").slice(0, 10)
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return ""
+	if (reportType === "월간 보고서") return "&open=month-" + day.slice(0, 7)
+	if (reportType === "주간 보고서") return "&open=week-" + day
+	return ""
+}
+
 export function reportSectionVars(page: any): Record<string, string> {
 	return {
 		"#{학습기록}": alimtalkVar(page, "학습기록", REPORT_SECTION_DEFAULTS.record),
