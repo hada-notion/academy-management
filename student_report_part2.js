@@ -285,6 +285,8 @@ async function requestGlobalSync() {
     // 학생의 여러 등록을 한꺼번에 열지 않고 하나씩 처리해 Notion API 부하를 분산한다.
     for (const t of pairs) await requestSyncForRegistrationId(t.registration_id, t.token)
     await loadReportFromServer()
+    // (261202) 다시 불러오면 링크를 연 반 상세만 있으니, 지금 보던 반 상세도 다시 받는다.
+    await ensureRegDetail(selectedToken)
     renderApp()
     renderGlobalSyncToast('<span class="inline-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span>최신 정보로 갱신했어요')
   } catch (e) {
