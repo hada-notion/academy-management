@@ -726,7 +726,7 @@ async function fetchReportBody(kind, id, key) {
         "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ token: REPORT_ACCESS_TOKEN, [kind === "attendance" ? "attendanceId" : "reportId"]: id }),
+      body: JSON.stringify({ token: viewingRegToken(), [kind === "attendance" ? "attendanceId" : "reportId"]: id }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok || !data.body) throw new Error(data.error || `HTTP ${res.status}`)

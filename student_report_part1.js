@@ -3,6 +3,10 @@
 let STUDENT = null
 let DATA_ERROR = null
 let REPORT_ACCESS_TOKEN = ""
+// (261202) 보고서 본문·파일 주소는 서버가 "그 토큰의 반" 안에서만 찾는다. 다른 반을 보고 있으면 그 반 토큰으로 묻는다.
+function viewingRegToken() {
+  return (typeof selectedToken === "string" && selectedToken) || REPORT_ACCESS_TOKEN
+}
 
 // 학원 연결 설정은 hada_config.js에서 읽는다(학원마다 다른 파일). 없거나 잘못되면 안내 문구를 보여준다.
 const REPORT_CONFIG = window.HADA_CONFIG || {}
@@ -273,7 +277,7 @@ async function refreshGalleryImage(img, blockId) {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/get-report-file`, {
       method: "POST",
       headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ token: REPORT_ACCESS_TOKEN, blockId: safeBlockId }),
+      body: JSON.stringify({ token: viewingRegToken(), blockId: safeBlockId }),
     })
     const data = await res.json().catch(() => ({}))
     if (res.ok && safeUrl(data.url)) {
@@ -465,7 +469,7 @@ async function openReportFile(blockId, button) {
         "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ token: REPORT_ACCESS_TOKEN, blockId: safeBlockId }),
+      body: JSON.stringify({ token: viewingRegToken(), blockId: safeBlockId }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok || !safeUrl(data.url)) throw new Error(data.error || `HTTP ${res.status}`)
